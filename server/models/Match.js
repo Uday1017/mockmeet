@@ -46,6 +46,9 @@ const matchSchema = new mongoose.Schema(
 
 // ── Prevent duplicate match requests between same two users ──
 matchSchema.index({ userA: 1, userB: 1 }, { unique: true });
+matchSchema.index({ userA: 1, status: 1 });
+matchSchema.index({ userB: 1, status: 1 });
+matchSchema.index({ lastMessageAt: -1 });
 
 const Match = mongoose.model("Match", matchSchema);
 

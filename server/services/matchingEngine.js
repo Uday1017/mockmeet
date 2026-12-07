@@ -59,9 +59,34 @@ function calculateMatchScore(userA, userB) {
   };
 }
 
+// ── Simple In-Memory Match Cache (TTL 60s) ──
+const matchCache = new Map();
+const CACHE_TTL_MS = 60 * 1000;
+
+function getCachedMatches(key) {
+  const cached = matchCache.get(key);
+  if (!cached) return null;
+  if (Date.now() - cached.timestamp > CACHE_TTL_MS) {
+    matchCache.delete(key);
+    return null;
+  }
+  return cached.data;
+}
+
+function setCachedMatches(key, data) {
+  // Prevent memory bloat by capping cache size at 500 users
+  if (matchCache.size > 500) {
+    const firstKey = matchCache.keys().next().value;
+    matchCache.delete(firstKey);
+  }
+  matchCache.set(key, { data, timestamp: Date.now() });
+}
+
 // ── Get ranked matches for a user ──
 async function getRankedMatches(userId, page = 1, limit = 20) {
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).select(
+    "skillsOffered skillsWanted targetRoles city reputationScore updatedAt",
+  );
 
   if (!user) {
     return {
@@ -70,34 +95,100 @@ async function getRankedMatches(userId, page = 1, limit = 20) {
     };
   }
 
-  // Find existing match userIds to exclude them
-  const existingMatches = await Match.find({
-    $or: [{ userA: userId }, { userB: userId }],
-  });
-  const excludeIds = existingMatches.map((m) =>
-    m.userA.toString() === userId.toString() ? m.userB : m.userA,
-  );
-  excludeIds.push(userId); // exclude self
+  const cacheKey = `${userId}:${user.updatedAt ? user.updatedAt.getTime() : "0"}`;
+  let scored = getCachedMatches(cacheKey);
 
-  // Find ALL users except self and existing matches
-  // No skill filtering - show everyone!
-  const candidates = await User.find({
-    _id: { $nin: excludeIds },
-  });
+  if (!scored) {
+    // 1. Build targeted candidate query using MongoDB indexes
+    const orConditions = [];
 
-  // Score and sort all candidates
-  const scored = candidates
-    .map((candidate) => {
-      const { score, aTeachesB, bTeachesA } = calculateMatchScore(
-        user,
-        candidate,
-      );
-      return { user: candidate, score, aTeachesB, bTeachesA };
-    })
-    // Remove the filter - show ALL users even with 0% match
-    .sort((a, b) => b.score - a.score); // Sort by score (highest first)
+    // Match candidates who offer what this user wants
+    if (user.skillsWanted && user.skillsWanted.length > 0) {
+      orConditions.push({
+        skillsOffered: {
+          $in: user.skillsWanted.map(
+            (s) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+          ),
+        },
+      });
+    }
 
-  // Paginate
+    // Match candidates who want what this user offers
+    if (user.skillsOffered && user.skillsOffered.length > 0) {
+      orConditions.push({
+        skillsWanted: {
+          $in: user.skillsOffered.map(
+            (s) => new RegExp(`^${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+          ),
+        },
+      });
+    }
+
+    // Match candidates sharing same target role
+    if (user.targetRoles && user.targetRoles.length > 0) {
+      orConditions.push({
+        targetRoles: {
+          $in: user.targetRoles.map(
+            (r) => new RegExp(`^${r.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+          ),
+        },
+      });
+    }
+
+    // Match candidates in the same city
+    if (user.city) {
+      orConditions.push({
+        city: new RegExp(`^${user.city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+      });
+    }
+
+    const query = {
+      _id: { $ne: userId },
+    };
+
+    if (orConditions.length > 0) {
+      query.$or = orConditions;
+    }
+
+    // 2. Fetch targeted candidates with projection (only required fields)
+    const projection =
+      "name email avatar bio college city targetRoles skillsOffered skillsWanted credits reputationScore totalSessionsGiven totalSessionsTaken lastActive";
+
+    let candidates = await User.find(query)
+      .select(projection)
+      .limit(200)
+      .lean();
+
+    // 3. Fallback: if targeted matches are few (< 10), broaden search with top active users
+    if (candidates.length < 10) {
+      const existingIds = candidates.map((c) => c._id);
+      const fallbackCandidates = await User.find({
+        _id: { $nin: [...existingIds, userId] },
+      })
+        .select(projection)
+        .sort({ reputationScore: -1, lastActive: -1 })
+        .limit(30)
+        .lean();
+
+      candidates = candidates.concat(fallbackCandidates);
+    }
+
+    // 4. Score and sort candidates
+    scored = candidates
+      .map((candidate) => {
+        const { score, aTeachesB, bTeachesA } = calculateMatchScore(
+          user,
+          candidate,
+        );
+        return { user: candidate, score, aTeachesB, bTeachesA };
+      })
+      .sort((a, b) => b.score - a.score);
+
+    // Save to cache
+    setCachedMatches(cacheKey, scored);
+  }
+
+  // 5. Paginate in-memory from the ranked slice
   const total = scored.length;
   const paginated = scored.slice((page - 1) * limit, page * limit);
 

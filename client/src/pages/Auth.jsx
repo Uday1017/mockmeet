@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { Sun, Moon, ArrowLeft } from "lucide-react";
 
 const Auth = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { login, register } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const isRegister = location.pathname === "/register";
   const [isLoginMode, setIsLoginMode] = useState(!isRegister);
@@ -44,48 +47,89 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col items-center justify-center px-4 py-8 relative transition-colors duration-200">
+      <div
+        className="absolute inset-0 bg-dots pointer-events-none [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]"
+        aria-hidden="true"
+      />
+      {/* Top Header Actions */}
+      <div className="relative w-full max-w-md flex items-center justify-between mb-6">
+        <button
+          onClick={() => navigate("/")}
+          className="text-ink-subtle hover:text-ink text-xs font-medium flex items-center gap-1.5 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Home</span>
+        </button>
+
+        <button
+          onClick={(e) => toggleTheme(e)}
+          className="p-2 rounded-lg text-ink-muted hover:bg-muted transition-colors border border-line"
+          title={isDark ? "Light Mode" : "Dark Mode"}
+        >
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-ink-muted" />}
+        </button>
+      </div>
+
+      <div className="relative w-full max-w-md animate-fade-up">
         {/* Logo */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-indigo-600">MockMeet</h1>
-          <p className="text-gray-500 mt-2 text-sm">
-            Exchange mock interviews. Grow together.
+        <div className="text-center mb-6">
+          <div className="relative w-11 h-11 rounded-lg bg-ink text-canvas flex items-center justify-center font-semibold text-lg mx-auto mb-4">
+            M
+            <span className="absolute -right-1 -bottom-1 w-3.5 h-3.5 rounded-full bg-accent ring-2 ring-canvas" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-ink">
+            {isLoginMode ? "Welcome back" : "Create your account"}
+          </h1>
+          <p className="text-ink-subtle mt-1 text-xs sm:text-sm">
+            {isLoginMode
+              ? "Sign in to access your mock interview dashboard"
+              : "Join MockMeet to start practicing with peer engineers"}
           </p>
         </div>
 
         {/* Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div className="bg-surface rounded-xl border border-line p-6 sm:p-8">
           {/* Tab switcher */}
-          <div className="flex rounded-xl bg-gray-100 p-1 mb-6">
+          <div className="flex rounded-lg bg-muted p-1 mb-6 border border-line">
             <button
-              onClick={() => setIsLoginMode(true)}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                isLoginMode
-                  ? "bg-white text-indigo-600 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
+              onClick={() => {
+                setIsLoginMode(true);
+                setError("");
+              }}
+              className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${isLoginMode
+                ? "bg-surface text-accent-text"
+                : "text-ink-subtle hover:text-ink"
+                }`}
             >
-              Login
+              Sign In
             </button>
             <button
-              onClick={() => setIsLoginMode(false)}
-              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${
-                !isLoginMode
-                  ? "bg-white text-indigo-600 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
+              onClick={() => {
+                setIsLoginMode(false);
+                setError("");
+              }}
+              className={`flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${!isLoginMode
+                ? "bg-surface text-accent-text"
+                : "text-ink-subtle hover:text-ink"
+                }`}
             >
               Register
             </button>
           </div>
 
+          {/* Error message */}
+          {error && (
+            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs">
+              {error}
+            </div>
+          )}
+
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Name field — only on register */}
             {!isLoginMode && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-semibold text-ink-muted mb-1.5">
                   Full Name
                 </label>
                 <input
@@ -93,30 +137,29 @@ const Auth = () => {
                   name="name"
                   value={form.name}
                   onChange={handleChange}
-                  placeholder="Uday Gundu"
-                  className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                  placeholder="e.g. Alex Johnson"
+                  className="w-full px-4 py-2.5 rounded-lg border border-line bg-subtle text-ink text-sm focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent transition-all placeholder:text-ink-faint"
                 />
               </div>
             )}
 
-            {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email
+              <label className="block text-xs font-semibold text-ink-muted mb-1.5">
+                Email Address
               </label>
               <input
                 type="email"
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                placeholder="uday@example.com"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                placeholder="you@example.com"
+                required
+                className="w-full px-4 py-2.5 rounded-lg border border-line bg-subtle text-ink text-sm focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent transition-all placeholder:text-ink-faint"
               />
             </div>
 
-            {/* Password */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-xs font-semibold text-ink-muted mb-1.5">
                 Password
               </label>
               <input
@@ -125,43 +168,26 @@ const Auth = () => {
                 value={form.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                required
+                className="w-full px-4 py-2.5 rounded-lg border border-line bg-subtle text-ink text-sm focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent transition-all placeholder:text-ink-faint"
               />
             </div>
 
-            {/* Error message */}
-            {error && (
-              <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-xl">
-                {error}
-              </div>
-            )}
-
-            {/* Submit button */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-medium py-2.5 rounded-xl text-sm transition-colors"
+              className="w-full py-3 rounded-lg bg-accent hover:bg-accent-hover text-accent-fg font-bold text-sm transition-all disabled:opacity-50 mt-2"
             >
-              {loading
-                ? "Please wait..."
-                : isLoginMode
-                  ? "Login"
-                  : "Create Account"}
+              {loading ? "Please wait..." : isLoginMode ? "Sign In" : "Create Account"}
             </button>
           </form>
 
-          {/* Switch mode link */}
-          <p className="text-center text-sm text-gray-500 mt-6">
-            {isLoginMode
-              ? "Don't have an account? "
-              : "Already have an account? "}
-            <button
-              onClick={() => setIsLoginMode(!isLoginMode)}
-              className="text-indigo-600 font-medium hover:underline"
-            >
-              {isLoginMode ? "Register" : "Login"}
-            </button>
-          </p>
+          {/* Footer note */}
+          {!isLoginMode && (
+            <p className="text-center text-[11px] text-ink-subtle mt-4">
+              By creating an account, you receive 3 free interview credits.
+            </p>
+          )}
         </div>
       </div>
     </div>

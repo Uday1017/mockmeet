@@ -1,1 +1,658 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * MockMeet design system
+ * ======================
+ * Neutral monochrome base with a single plum accent.
+ * Every colour below is a semantic token that switches automatically
+ * between the light theme (:root) and the dark theme (.dark).
+ *
+ *   canvas       page background
+ *   surface      cards, panels, sidebar
+ *   subtle       inputs, inset areas, hover rows
+ *   muted        chips, secondary buttons, pressed states
+ *   line         hairline borders and dividers
+ *   line-strong  emphasised borders, input hover
+ *   ink          primary text (and inverse buttons)
+ *   ink-muted    secondary text
+ *   ink-subtle   tertiary text, labels, icons
+ *   ink-faint    placeholders, disabled
+ *   accent       primary actions and highlights
+ *   accent-fg    text on top of the accent colour
+ *   accent-soft  tinted accent background
+ *
+ * Contrast (WCAG): ink, ink-muted and accent all pass AA on canvas and
+ * surface in both themes.
+ */
+
+:root {
+  --canvas: #ffffff;
+  --surface: #ffffff;
+  --subtle: #fafafa;
+  --muted: #f4f4f5;
+  --line: #ebebeb;
+  --line-strong: #d4d4d4;
+  --ink: #0a0a0a;
+  --ink-muted: #4f4f55;
+  --ink-subtle: #75757d;
+  --ink-faint: #a3a3a8;
+  --accent: #6b2e5f;
+  --accent-hover: #57244d;
+  --accent-fg: #ffffff;
+  --accent-soft: #f5ecf3;
+  --accent-text: #6b2e5f;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0a0a0a;
+  --surface: #111111;
+  --subtle: #161616;
+  --muted: #1d1d1d;
+  --line: #242424;
+  --line-strong: #333333;
+  --ink: #ededed;
+  --ink-muted: #a8a8ad;
+  --ink-subtle: #85858c;
+  --ink-faint: #5c5c62;
+  --accent: #e28bcb;
+  --accent-hover: #eba6d8;
+  --accent-fg: #1a0714;
+  --accent-soft: rgba(226, 139, 203, 0.12);
+  --accent-text: #e9a2d5;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-faint: var(--ink-faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+
+  html,
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  /* Default border colour for anything using a plain `border` class */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--ink);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink-faint);
+  }
+
+  /* Native date/time pickers follow the theme */
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    color-scheme: inherit;
+  }
+
+  /* Clear, consistent keyboard focus everywhere */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Numbers line up in stats and tables */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 9999px;
+  border: 2px solid var(--canvas);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-faint);
+}
+
+/* ─────────────────────────────────────────────────────────────
+ * Motion & effects
+ * All durations are short (under 500ms) and everything is switched
+ * off for users who prefer reduced motion (see bottom of file).
+ * ───────────────────────────────────────────────────────────── */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.35;
+  }
+
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes popUp {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+
+  80% {
+    opacity: 1;
+    transform: translateY(-14px);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes softPulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+@keyframes typingDot {
+
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ringFill {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+
+@keyframes checkPop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.16s ease-out;
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.animate-msg-left {
+  animation: slideInLeft 0.22s ease-out both;
+}
+
+.animate-msg-right {
+  animation: slideInRight 0.22s ease-out both;
+}
+
+.animate-toast {
+  animation: toastIn 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.animate-check {
+  animation: checkPop 0.32s ease-out both;
+}
+
+.badge-pulse {
+  animation: softPulse 2s ease-out infinite;
+}
+
+/* Page entrance: direct children of <main> rise in one after another */
+.app-page main>* {
+  animation: fadeUp 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.app-page main>*:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.app-page main>*:nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.app-page main>*:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.app-page main>*:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.app-page main>*:nth-child(5) {
+  animation-delay: 200ms;
+}
+
+.app-page main>*:nth-child(n + 6) {
+  animation-delay: 240ms;
+}
+
+/* Stagger helper for grids and lists */
+.stagger>* {
+  animation: fadeUp 0.34s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.stagger>*:nth-child(1) {
+  animation-delay: 40ms;
+}
+
+.stagger>*:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.stagger>*:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.stagger>*:nth-child(4) {
+  animation-delay: 160ms;
+}
+
+.stagger>*:nth-child(5) {
+  animation-delay: 200ms;
+}
+
+.stagger>*:nth-child(6) {
+  animation-delay: 240ms;
+}
+
+.stagger>*:nth-child(n + 7) {
+  animation-delay: 280ms;
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg,
+      var(--muted) 0%,
+      color-mix(in srgb, var(--muted) 40%, var(--surface)) 50%,
+      var(--muted) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Cards that lift slightly and glow under the pointer */
+.card-lift {
+  position: relative;
+  isolation: isolate;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+
+.card-lift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 70%);
+}
+
+.card-lift:hover::before {
+  opacity: 1;
+}
+
+/* Button ripple (added by the global effects hook) */
+.ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: currentColor;
+  animation: ripple 0.55s ease-out forwards;
+}
+
+/* "+1" pop near the credits counter */
+.credit-pop {
+  position: absolute;
+  right: 0.75rem;
+  top: -0.25rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.credit-pop.is-active {
+  animation: popUp 1.2s ease-out forwards;
+}
+
+/* Chat typing indicator */
+.typing-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--ink-subtle);
+  animation: typingDot 1.2s ease-in-out infinite;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Sparkline draw-in: reveal left to right */
+@keyframes revealX {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.spark-reveal {
+  animation: revealX 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+
+/* Progress ring fill */
+.ring-fill {
+  stroke-dasharray: 100;
+  animation: ringFill 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both;
+}
+
+/* Sliding indicators (sidebar marker, segmented tabs) */
+.slide-indicator {
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s ease;
+}
+
+/* Decorative backgrounds */
+.bg-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.bg-wash {
+  background: radial-gradient(120% 120% at 100% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+      transparent 55%);
+}
+
+/* Avatar tints: soft, distinct and readable in both themes */
+.av-0 {
+  background: #f3e8f0;
+  color: #6b2e5f;
+}
+
+.av-1 {
+  background: #e7eef7;
+  color: #2f4a6d;
+}
+
+.av-2 {
+  background: #e8f1ea;
+  color: #2f5d3a;
+}
+
+.av-3 {
+  background: #f6ede1;
+  color: #7a4b16;
+}
+
+.av-4 {
+  background: #ece9f7;
+  color: #4b3a8c;
+}
+
+.av-5 {
+  background: #e3f0f0;
+  color: #24605f;
+}
+
+.av-6 {
+  background: #f5e8e8;
+  color: #8a2f2f;
+}
+
+.av-7 {
+  background: #eeeeec;
+  color: #45453f;
+}
+
+.dark .av-0 {
+  background: #3a1f33;
+  color: #f0b6df;
+}
+
+.dark .av-1 {
+  background: #1d2a3a;
+  color: #a9c4e6;
+}
+
+.dark .av-2 {
+  background: #1c2e21;
+  color: #a8d8b2;
+}
+
+.dark .av-3 {
+  background: #35281a;
+  color: #e9c48f;
+}
+
+.dark .av-4 {
+  background: #27223f;
+  color: #c3b8f2;
+}
+
+.dark .av-5 {
+  background: #173131;
+  color: #9fd8d5;
+}
+
+.dark .av-6 {
+  background: #3a1e1e;
+  color: #f0a9a9;
+}
+
+.dark .av-7 {
+  background: #262624;
+  color: #cfcfc8;
+}
+
+/* Theme switch: let the custom circular reveal run instead of the default cross-fade */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card-lift:hover {
+    transform: none;
+  }
+}

@@ -5,6 +5,8 @@ const {
   updateMe,
   getUserById,
   getMyStats,
+  connectCalendar,
+  calendarCallback,
 } = require("../controllers/userController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -12,6 +14,8 @@ const { protect } = require("../middleware/authMiddleware");
 router.get("/me", protect, getMe);
 router.put("/me", protect, updateMe);
 router.get("/me/stats", protect, getMyStats);
+router.get("/me/calendar/connect", protect, connectCalendar);
+router.get("/me/calendar/callback", calendarCallback);
 router.get("/:id", protect, getUserById);
 
 module.exports = router;

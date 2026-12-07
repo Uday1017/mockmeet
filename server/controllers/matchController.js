@@ -180,10 +180,37 @@ const getAcceptedMatches = async (req, res) => {
   }
 };
 
+// ────────────────────────────────────────────────
+// @route   GET /api/matches/all
+// @access  Private
+// ────────────────────────────────────────────────
+const getAllMatches = async (req, res) => {
+  try {
+    const matches = await Match.find({
+      $or: [{ userA: req.user._id }, { userB: req.user._id }],
+    })
+      .populate(
+        "userA",
+        "name avatar bio skillsOffered skillsWanted reputationScore",
+      )
+      .populate(
+        "userB",
+        "name avatar bio skillsOffered skillsWanted reputationScore",
+      )
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({ matches });
+  } catch (error) {
+    console.error("getAllMatches error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 module.exports = {
   getPotentialMatches,
   sendMatchRequest,
   acceptMatch,
   rejectMatch,
   getAcceptedMatches,
+  getAllMatches,
 };

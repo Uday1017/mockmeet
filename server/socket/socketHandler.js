@@ -34,6 +34,10 @@ const initSocket = (io) => {
 
     // ── Add user to online users map ──
     onlineUsers.set(socket.user._id.toString(), socket.id);
+    socket.join(`user:${socket.user._id.toString()}`);
+
+    // ── Send current online users to this client ──
+    socket.emit("online:users:list", Array.from(onlineUsers.keys()));
 
     // ── Notify all connected users this person is online ──
     socket.broadcast.emit("user:online", {
@@ -85,6 +89,17 @@ const initSocket = (io) => {
         // Emit message to everyone in the match room
         // (including the sender so they get the saved version)
         io.to(matchId).emit("receive:message", message);
+
+        // Also notify the recipient's personal room for conversation list update
+        const recipientId =
+          match.userA.toString() === socket.user._id.toString()
+            ? match.userB.toString()
+            : match.userA.toString();
+
+        io.to(`user:${recipientId}`).emit("new:message:notification", {
+          matchId,
+          message,
+        });
       } catch (error) {
         console.error("send:message error:", error);
         socket.emit("error", { message: "Failed to send message" });

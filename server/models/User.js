@@ -97,6 +97,14 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// ── Indexes for performance and scalability ──
+userSchema.index({ skillsOffered: 1 });
+userSchema.index({ skillsWanted: 1 });
+userSchema.index({ targetRoles: 1 });
+userSchema.index({ city: 1 });
+userSchema.index({ reputationScore: -1 });
+userSchema.index({ lastActive: -1 });
+
 // ── Hash password before saving ──
 // This runs automatically every time a user is saved
 userSchema.pre('save', async function () {

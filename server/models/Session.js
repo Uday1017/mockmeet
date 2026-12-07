@@ -85,6 +85,12 @@ const sessionSchema = new mongoose.Schema(
   },
 );
 
+// ── Indexes for performance and scalability ──
+sessionSchema.index({ interviewer: 1, scheduledAt: -1 });
+sessionSchema.index({ interviewee: 1, scheduledAt: -1 });
+sessionSchema.index({ matchId: 1 });
+sessionSchema.index({ status: 1, scheduledAt: 1 });
+
 const Session = mongoose.model("Session", sessionSchema);
 
 module.exports = Session;

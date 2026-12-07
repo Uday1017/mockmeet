@@ -94,28 +94,49 @@ const confirmSession = async (req, res) => {
     if (session.interviewerConfirmed && session.intervieweeConfirmed) {
       await session.save();
       await transferCredits(session._id);
-      
-      // Try to create Google Calendar event with Meet link
-      try {
-        const calendarEvent = await createCalendarEvent(session);
-        
-        if (calendarEvent.meetLink) {
-          // Google Calendar API worked
-          session.meetLink = calendarEvent.meetLink;
-          session.calendarEventId = calendarEvent.eventId;
-          session.calendarHtmlLink = calendarEvent.htmlLink;
-        } else {
-          // Fallback: Generate a simple Jitsi meet link
-          console.log('⚠️  Google Calendar not configured. Using Jitsi Meet as fallback.');
-          session.meetLink = generateSimpleMeetLink(session, 'jitsi');
+
+      // Create Google Calendar event if interviewer has connected calendar
+      const interviewer = await User.findById(session.interviewer);
+      if (interviewer.isGoogleCalendarConnected && interviewer.googleCalendarTokens) {
+        // Fetch fresh session data after credit transfer updated it
+        const freshSession = await Session.findById(session._id);
+        const interviewee = await User.findById(freshSession.interviewee);
+        const calendarResult = await createCalendarEvent(
+          interviewer.googleCalendarTokens,
+          freshSession,
+          interviewer.name,
+          interviewee.name
+        );
+
+        if (calendarResult) {
+          await Session.findByIdAndUpdate(freshSession._id, {
+            calendarEventId: calendarResult.calendarEventId,
+            meetLink: calendarResult.meetLink || freshSession.meetLink,
+          });
         }
-        
-        await session.save();
-      } catch (calendarError) {
-        console.error('❌ Calendar event creation failed:', calendarError.message);
-        // Fallback: Generate a simple meet link
-        session.meetLink = generateSimpleMeetLink(session, 'jitsi');
-        await session.save();
+      } else {
+        // Fallback: Try service account or generate Jitsi link
+        try {
+          const calendarEvent = await createCalendarEvent(session);
+          
+          if (calendarEvent.meetLink) {
+            // Google Calendar API worked
+            session.meetLink = calendarEvent.meetLink;
+            session.calendarEventId = calendarEvent.eventId;
+            session.calendarHtmlLink = calendarEvent.htmlLink;
+          } else {
+            // Fallback: Generate a simple Jitsi meet link
+            console.log('⚠️  Google Calendar not configured. Using Jitsi Meet as fallback.');
+            session.meetLink = generateSimpleMeetLink(session, 'jitsi');
+          }
+          
+          await session.save();
+        } catch (calendarError) {
+          console.error('❌ Calendar event creation failed:', calendarError.message);
+          // Fallback: Generate a simple meet link
+          session.meetLink = generateSimpleMeetLink(session, 'jitsi');
+          await session.save();
+        }
       }
     } else {
       await session.save();

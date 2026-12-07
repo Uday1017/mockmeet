@@ -35,7 +35,7 @@ const Debug = () => {
         <h1 className="text-3xl font-bold mb-8">Debug Information</h1>
 
         {/* Current User */}
-        <div className="bg-white rounded-lg p-6 mb-6 shadow">
+        <div className="bg-surface rounded-lg p-6 mb-6">
           <h2 className="text-xl font-bold mb-4 text-indigo-600">Current User (from Context)</h2>
           <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto">
             {JSON.stringify(user, null, 2)}
@@ -43,7 +43,7 @@ const Debug = () => {
         </div>
 
         {/* Stats */}
-        <div className="bg-white rounded-lg p-6 mb-6 shadow">
+        <div className="bg-surface rounded-lg p-6 mb-6">
           <h2 className="text-xl font-bold mb-4 text-green-600">Stats (from API)</h2>
           <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto">
             {JSON.stringify(statsData, null, 2)}
@@ -51,7 +51,7 @@ const Debug = () => {
         </div>
 
         {/* Sessions */}
-        <div className="bg-white rounded-lg p-6 mb-6 shadow">
+        <div className="bg-surface rounded-lg p-6 mb-6">
           <h2 className="text-xl font-bold mb-4 text-purple-600">Sessions (from API)</h2>
           <div className="mb-4">
             <h3 className="font-semibold mb-2">Upcoming Sessions:</h3>
@@ -68,15 +68,15 @@ const Debug = () => {
         </div>
 
         {/* Token */}
-        <div className="bg-white rounded-lg p-6 mb-6 shadow">
-          <h2 className="text-xl font-bold mb-4 text-orange-600">Access Token</h2>
+        <div className="bg-surface rounded-lg p-6 mb-6">
+          <h2 className="text-xl font-bold mb-4 text-accent-text">Access Token</h2>
           <pre className="bg-gray-100 p-4 rounded text-sm overflow-auto break-all">
             {token || 'No token found'}
           </pre>
         </div>
 
         {/* Actions */}
-        <div className="bg-white rounded-lg p-6 shadow">
+        <div className="bg-surface rounded-lg p-6">
           <h2 className="text-xl font-bold mb-4 text-red-600">Actions</h2>
           <div className="space-y-3">
             <button

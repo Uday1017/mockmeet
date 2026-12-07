@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { getAuthUrl, getTokensFromCode } = require('../services/calendarService');
 
 // ────────────────────────────────────────────────
 // @route   GET /api/users/me
@@ -114,4 +115,46 @@ const getMyStats = async (req, res) => {
   }
 };
 
-module.exports = { getMe, updateMe, getUserById, getMyStats };
+// ────────────────────────────────────────────────
+// @route   GET /api/users/me/calendar/connect
+// @access  Private
+// ────────────────────────────────────────────────
+const connectCalendar = async (req, res) => {
+  try {
+    const authUrl = getAuthUrl();
+    res.status(200).json({ authUrl });
+  } catch (error) {
+    console.error('connectCalendar error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// ────────────────────────────────────────────────
+// @route   GET /api/users/me/calendar/callback
+// @access  Public (Google redirects here)
+// ────────────────────────────────────────────────
+const calendarCallback = async (req, res) => {
+  try {
+    const { code, state } = req.query;
+    const userId = state;
+
+    const tokens = await getTokensFromCode(code);
+
+    await User.findByIdAndUpdate(userId, {
+      isGoogleCalendarConnected: true,
+      googleCalendarTokens: tokens,
+    });
+
+    // Redirect back to sessions page
+    res.redirect(`${process.env.CLIENT_URL}/sessions?calendar=connected`);
+
+  } catch (error) {
+    console.error('calendarCallback error:', error);
+    res.redirect(`${process.env.CLIENT_URL}/sessions?calendar=error`);
+  }
+};
+
+module.exports = {
+  getMe, updateMe, getUserById,
+  getMyStats, connectCalendar, calendarCallback
+};
